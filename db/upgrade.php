@@ -107,5 +107,44 @@ function xmldb_local_rhssosync_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026101400, 'local', 'rhssosync');
     }
 
+    if ($oldversion < 2026122700) {
+        // Scope plugin data per tenant. Existing rows belong to the site being upgraded.
+        $scope = \local_rhssosync\local\tenant::current();
+        foreach (['local_rhssosync_groups', 'local_rhssosync_users', 'local_rhssosync_runs', 'local_rhssosync_conflicts'] as $name) {
+            $table = new xmldb_table($name);
+            $field = new xmldb_field('tenant', XMLDB_TYPE_CHAR, '80', null, XMLDB_NOTNULL, null, 'default', 'id');
+            if (!$dbman->field_exists($table, $field)) {
+                $dbman->add_field($table, $field);
+                $DB->set_field($name, 'tenant', $scope);
+            }
+        }
+
+        $indexes = [
+            ['local_rhssosync_groups', 'groupid', 'tenant-groupid', XMLDB_INDEX_UNIQUE],
+            ['local_rhssosync_users', 'rhssouserid', 'tenant-rhssouserid', XMLDB_INDEX_UNIQUE],
+            ['local_rhssosync_runs', 'timestart', 'tenant-timestart', XMLDB_INDEX_NOTUNIQUE],
+            ['local_rhssosync_conflicts', 'resolved', 'tenant-resolved', XMLDB_INDEX_NOTUNIQUE],
+        ];
+        foreach ($indexes as [$name, $column, $indexname, $type]) {
+            $table = new xmldb_table($name);
+            $old = new xmldb_index($column, $type, [$column]);
+            if ($dbman->index_exists($table, $old)) {
+                $dbman->drop_index($table, $old);
+            }
+            $new = new xmldb_index($indexname, $type, ['tenant', $column]);
+            if (!$dbman->index_exists($table, $new)) {
+                $dbman->add_index($table, $new);
+            }
+        }
+
+        // Legacy group keys may have been copied back from the parent site.
+        unset_config('selectedgroupids', 'local_rhssosync');
+        unset_config('selectedgrouppaths', 'local_rhssosync');
+        unset_config('selectedgroupid', 'local_rhssosync');
+        unset_config('selectedgrouppath', 'local_rhssosync');
+
+        upgrade_plugin_savepoint(true, 2026122700, 'local', 'rhssosync');
+    }
+
     return true;
 }

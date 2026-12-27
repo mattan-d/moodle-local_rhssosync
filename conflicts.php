@@ -38,7 +38,7 @@ $pageurl = new moodle_url('/local/rhssosync/conflicts.php');
 $resolve = optional_param('resolve', 0, PARAM_INT);
 if ($resolve && confirm_sesskey()) {
     require_capability('local/rhssosync:manage', $context);
-    $conflict = $DB->get_record('local_rhssosync_conflicts', ['id' => $resolve]);
+    $conflict = $DB->get_record('local_rhssosync_conflicts', \local_rhssosync\local\tenant::scope(['id' => $resolve]));
     if ($conflict) {
         $conflict->resolved = 1;
         $conflict->timemodified = time();

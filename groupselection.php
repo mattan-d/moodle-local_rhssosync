@@ -27,6 +27,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use local_rhssosync\client\rhsso_client;
 use local_rhssosync\local\config;
+use local_rhssosync\local\tenant;
 use local_rhssosync\form\group_selection_form;
 
 admin_externalpage_setup('local_rhssosync_groupselection');
@@ -53,6 +54,15 @@ $form = new group_selection_form($pageurl->out(false), ['current' => $current]);
 if ($form->is_cancelled()) {
     redirect(new moodle_url('/local/rhssosync/index.php'));
 } else if ($data = $form->get_data()) {
+    if (($data->tenantscope ?? '') !== tenant::current()) {
+        redirect(
+            $pageurl,
+            get_string('errortenantchanged', 'local_rhssosync'),
+            null,
+            \core\output\notification::NOTIFY_ERROR
+        );
+    }
+
     $rawids = $data->groupids ?? [];
     if (!is_array($rawids)) {
         $rawids = $rawids !== '' && $rawids !== null ? [(string) $rawids] : [];
@@ -119,6 +129,13 @@ if (!$config->is_connection_configured()) {
     echo $OUTPUT->notification(
         get_string('dashnotconfigured', 'local_rhssosync'),
         \core\output\notification::NOTIFY_WARNING
+    );
+}
+
+if (tenant::is_tenant()) {
+    echo $OUTPUT->notification(
+        get_string('tenantgroupscope', 'local_rhssosync', s(tenant::shortcode())),
+        \core\output\notification::NOTIFY_INFO
     );
 }
 

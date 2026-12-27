@@ -46,9 +46,9 @@ $sql = "SELECT m.id, m.rhssouserid, m.groupid, m.managed, m.suspendedbyplugin, m
                m.lastseen, m.timemodified, u.username, u.firstname, u.lastname, u.email, u.suspended
           FROM {local_rhssosync_users} m
           JOIN {user} u ON u.id = m.userid AND u.deleted = 0
-         WHERE m.managed = 1
+         WHERE m.managed = 1 AND m.tenant = :tenant
       ORDER BY m.timemodified DESC";
-$records = $DB->get_records_sql($sql, [], $page * $perpage, $perpage);
+$records = $DB->get_records_sql($sql, ['tenant' => \local_rhssosync\local\tenant::current()], $page * $perpage, $perpage);
 
 if (!$records) {
     echo $OUTPUT->notification(

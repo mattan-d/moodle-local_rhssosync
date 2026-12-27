@@ -101,6 +101,8 @@ $string['savegroup'] = 'Save group';
 $string['savegroups'] = 'Save groups';
 $string['groupsaved'] = 'RHSSO group selection saved: {$a}';
 $string['groupcleared'] = 'RHSSO group selection cleared.';
+$string['tenantgroupscope'] = 'This group selection applies only to tenant {$a}.';
+$string['errortenantchanged'] = 'The active tenant changed since this page was opened. Nothing was changed. Please review the page and try again.';
 $string['grouppathresolvefail'] = 'The group selection was saved but one or more full paths could not be confirmed against RHSSO.';
 
 // Dashboard.

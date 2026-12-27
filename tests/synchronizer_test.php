@@ -19,6 +19,9 @@ namespace local_rhssosync;
 use local_rhssosync\local\config;
 use local_rhssosync\local\sync_result;
 use local_rhssosync\local\synchronizer;
+use local_rhssosync\local\tenant;
+use local_rhssosync\local\mapping_repository;
+use local_rhssosync\local\report_repository;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -45,22 +48,7 @@ final class synchronizer_test extends \advanced_testcase {
         set_config('realm', 'ADUsers', 'local_rhssosync');
         set_config('clientid', 'moodle-sync', 'local_rhssosync');
         set_config('clientsecret', 'secret', 'local_rhssosync');
-        // Prefer the dedicated groups table when available (post-1.1.1).
-        global $DB;
-        if ($DB->get_manager()->table_exists('local_rhssosync_groups')) {
-            $DB->delete_records('local_rhssosync_groups');
-            $now = time();
-            $DB->insert_record('local_rhssosync_groups', (object) [
-                'groupid'      => 'group-1',
-                'grouppath'    => '/ADUsers/Staff',
-                'sortorder'    => 0,
-                'timecreated'  => $now,
-                'timemodified' => $now,
-            ]);
-        } else {
-            set_config('selectedgroupid', 'group-1', 'local_rhssosync');
-            set_config('selectedgrouppath', '/ADUsers/Staff', 'local_rhssosync');
-        }
+        (new config())->set_group('group-1', '/ADUsers/Staff');
         set_config('usernamesource', 'username', 'local_rhssosync');
         set_config('updateexisting', 1, 'local_rhssosync');
         set_config('updateemail', 1, 'local_rhssosync');
@@ -335,5 +323,43 @@ final class synchronizer_test extends \advanced_testcase {
         $this->assertFalse(synchronizer::exceeds_threshold(25, 100, 25)); // Exactly 25%.
         $this->assertTrue(synchronizer::exceeds_threshold(3, 10, 25));  // 30%.
         $this->assertTrue(synchronizer::exceeds_threshold(1, 0, 25));   // No baseline.
+    }
+
+    /**
+     * Group selection, managed users and reports are isolated per tenant.
+     */
+    public function test_tenant_isolation(): void {
+        $this->resetAfterTest();
+        $this->configure();
+
+        try {
+            tenant::set_override('tenant:one');
+            (new config())->set_group('group-x', '/X');
+            $client = new mock_rhsso_client();
+            $client->members = [$this->member('u1', 'alice', 'alice@example.com')];
+            $this->make_sync($client)->run('adhoc', false, 0);
+
+            tenant::set_override('tenant:two');
+            $this->assertFalse((new config())->is_group_selected());
+            (new config())->set_group('group-y', '/Y');
+            $this->assertSame(['group-y'], (new config())->get_group_ids());
+            $this->assertSame(0, (new mapping_repository())->count_live_managed());
+            $this->assertFalse((new report_repository())->get_last_run());
+
+            $client = new mock_rhsso_client();
+            $client->members = [$this->member('u2', 'bob', 'bob@example.com')];
+            $result = $this->make_sync($client)->run('adhoc', false, 0);
+            $this->assertSame(0, $result->count(sync_result::ACTION_SUSPEND));
+            $this->assertSame(1, (new mapping_repository())->count_live_managed());
+
+            tenant::set_override('tenant:one');
+            $this->assertSame(['group-x'], (new config())->get_group_ids());
+            $this->assertSame(1, (new mapping_repository())->count_live_managed());
+
+            tenant::set_override(null);
+            $this->assertSame(['group-1'], (new config())->get_group_ids());
+        } finally {
+            tenant::set_override(null);
+        }
     }
 }

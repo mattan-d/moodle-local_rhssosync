@@ -38,7 +38,7 @@ class mapping_repository {
      */
     public function get_by_rhsso_id($rhssouserid) {
         global $DB;
-        return $DB->get_record(self::TABLE, ['rhssouserid' => $rhssouserid]);
+        return $DB->get_record(self::TABLE, tenant::scope(['rhssouserid' => $rhssouserid]));
     }
 
     /**
@@ -49,7 +49,7 @@ class mapping_repository {
      */
     public function get_by_user_id($userid) {
         global $DB;
-        return $DB->get_record(self::TABLE, ['userid' => (int) $userid]);
+        return $DB->get_record(self::TABLE, tenant::scope(['userid' => (int) $userid]));
     }
 
     /**
@@ -60,7 +60,7 @@ class mapping_repository {
      */
     public function get_managed_for_group($groupid) {
         global $DB;
-        return $DB->get_records(self::TABLE, ['groupid' => $groupid, 'managed' => 1]);
+        return $DB->get_records(self::TABLE, tenant::scope(['groupid' => $groupid, 'managed' => 1]));
     }
 
     /**
@@ -82,7 +82,8 @@ class mapping_repository {
         }
         list($insql, $params) = $DB->get_in_or_equal($groupids, SQL_PARAMS_NAMED, 'g');
         $params['managed'] = 1;
-        $sql = "SELECT * FROM {" . self::TABLE . "} WHERE managed = :managed AND groupid {$insql}";
+        $params['tenant'] = tenant::current();
+        $sql = "SELECT * FROM {" . self::TABLE . "} WHERE tenant = :tenant AND managed = :managed AND groupid {$insql}";
         return $DB->get_records_sql($sql, $params);
     }
 
@@ -93,7 +94,7 @@ class mapping_repository {
      */
     public function get_all_managed() {
         global $DB;
-        return $DB->get_records(self::TABLE, ['managed' => 1]);
+        return $DB->get_records(self::TABLE, tenant::scope(['managed' => 1]));
     }
 
     /**
@@ -106,8 +107,8 @@ class mapping_repository {
         $sql = "SELECT COUNT(1)
                   FROM {" . self::TABLE . "} m
                   JOIN {user} u ON u.id = m.userid AND u.deleted = 0
-                 WHERE m.managed = 1";
-        return (int) $DB->count_records_sql($sql);
+                 WHERE m.managed = 1 AND m.tenant = :tenant";
+        return (int) $DB->count_records_sql($sql, ['tenant' => tenant::current()]);
     }
 
     /**
@@ -123,8 +124,8 @@ class mapping_repository {
         $sql = "SELECT m.id
                   FROM {" . self::TABLE . "} m
              LEFT JOIN {user} u ON u.id = m.userid AND u.deleted = 0
-                 WHERE u.id IS NULL";
-        $ids = $DB->get_fieldset_sql($sql);
+                 WHERE u.id IS NULL AND m.tenant = :tenant";
+        $ids = $DB->get_fieldset_sql($sql, ['tenant' => tenant::current()]);
         if (empty($ids)) {
             return 0;
         }
@@ -140,7 +141,7 @@ class mapping_repository {
      */
     public function delete($id) {
         global $DB;
-        $DB->delete_records(self::TABLE, ['id' => (int) $id]);
+        $DB->delete_records(self::TABLE, tenant::scope(['id' => (int) $id]));
     }
 
     /**
@@ -151,7 +152,7 @@ class mapping_repository {
      */
     public function count_managed_for_group($groupid) {
         global $DB;
-        return $DB->count_records(self::TABLE, ['groupid' => $groupid, 'managed' => 1]);
+        return $DB->count_records(self::TABLE, tenant::scope(['groupid' => $groupid, 'managed' => 1]));
     }
 
     /**
@@ -162,7 +163,7 @@ class mapping_repository {
      */
     public function is_managed($userid) {
         global $DB;
-        return $DB->record_exists(self::TABLE, ['userid' => (int) $userid, 'managed' => 1]);
+        return $DB->record_exists(self::TABLE, tenant::scope(['userid' => (int) $userid, 'managed' => 1]));
     }
 
     /**
@@ -177,6 +178,7 @@ class mapping_repository {
         global $DB;
         $now = time();
         $record = (object) [
+            'tenant'            => tenant::current(),
             'rhssouserid'       => $rhssouserid,
             'userid'            => (int) $userid,
             'groupid'           => $groupid,
@@ -224,6 +226,6 @@ class mapping_repository {
      */
     public function get_all($limitfrom = 0, $limitnum = 0) {
         global $DB;
-        return $DB->get_records(self::TABLE, null, 'timemodified DESC', '*', $limitfrom, $limitnum);
+        return $DB->get_records(self::TABLE, tenant::scope(), 'timemodified DESC', '*', $limitfrom, $limitnum);
     }
 }

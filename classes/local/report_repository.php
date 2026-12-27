@@ -43,6 +43,7 @@ class report_repository {
         $transaction = $DB->start_delegated_transaction();
 
         $run = $result->to_run_record();
+        $run->tenant = tenant::current();
         $runid = $DB->insert_record(self::TABLE_RUNS, $run);
 
         $now = time();
@@ -61,10 +62,10 @@ class report_repository {
         // Conflicts are persisted for actual runs only; previews are transient.
         if (!$result->dryrun) {
             foreach ($result->get_conflicts() as $conflict) {
-                $existing = $DB->get_record(self::TABLE_CONFLICTS, [
+                $existing = $DB->get_record(self::TABLE_CONFLICTS, tenant::scope([
                     'username' => $conflict->username,
                     'resolved' => 0,
-                ]);
+                ]));
                 if ($existing) {
                     $existing->runid = $runid;
                     $existing->rhssouserid = $conflict->rhssouserid;
@@ -74,6 +75,7 @@ class report_repository {
                     $DB->update_record(self::TABLE_CONFLICTS, $existing);
                 } else {
                     $DB->insert_record(self::TABLE_CONFLICTS, (object) [
+                        'tenant'       => tenant::current(),
                         'runid'        => $runid,
                         'username'     => $conflict->username,
                         'rhssouserid'  => $conflict->rhssouserid,
@@ -99,7 +101,7 @@ class report_repository {
      */
     public function get_recent_runs($limit = 50) {
         global $DB;
-        return $DB->get_records(self::TABLE_RUNS, null, 'timestart DESC', '*', 0, $limit);
+        return $DB->get_records(self::TABLE_RUNS, tenant::scope(), 'timestart DESC', '*', 0, $limit);
     }
 
     /**
@@ -110,7 +112,7 @@ class report_repository {
      */
     public function get_run($runid) {
         global $DB;
-        return $DB->get_record(self::TABLE_RUNS, ['id' => (int) $runid]);
+        return $DB->get_record(self::TABLE_RUNS, tenant::scope(['id' => (int) $runid]));
     }
 
     /**
@@ -120,7 +122,7 @@ class report_repository {
      */
     public function get_last_run() {
         global $DB;
-        $runs = $DB->get_records(self::TABLE_RUNS, null, 'timestart DESC', '*', 0, 1);
+        $runs = $DB->get_records(self::TABLE_RUNS, tenant::scope(), 'timestart DESC', '*', 0, 1);
         return $runs ? reset($runs) : false;
     }
 
@@ -132,6 +134,9 @@ class report_repository {
      */
     public function get_run_logs($runid) {
         global $DB;
+        if (!$this->get_run($runid)) {
+            return [];
+        }
         return $DB->get_records(self::TABLE_LOG, ['runid' => (int) $runid], 'id ASC');
     }
 
@@ -142,7 +147,7 @@ class report_repository {
      */
     public function get_open_conflicts() {
         global $DB;
-        return $DB->get_records(self::TABLE_CONFLICTS, ['resolved' => 0], 'timemodified DESC');
+        return $DB->get_records(self::TABLE_CONFLICTS, tenant::scope(['resolved' => 0]), 'timemodified DESC');
     }
 
     /**
@@ -152,7 +157,7 @@ class report_repository {
      */
     public function count_open_conflicts() {
         global $DB;
-        return $DB->count_records(self::TABLE_CONFLICTS, ['resolved' => 0]);
+        return $DB->count_records(self::TABLE_CONFLICTS, tenant::scope(['resolved' => 0]));
     }
 
     /**
@@ -168,7 +173,7 @@ class report_repository {
             return 0;
         }
         $cutoff = time() - ($retentiondays * DAYSECS);
-        $oldruns = $DB->get_records_select(self::TABLE_RUNS, 'timestart < :cutoff', ['cutoff' => $cutoff], '', 'id');
+        $oldruns = $DB->get_records_select(self::TABLE_RUNS, 'timestart < :cutoff AND tenant = :tenant', ['cutoff' => $cutoff, 'tenant' => tenant::current()], '', 'id');
         if (!$oldruns) {
             return 0;
         }
@@ -177,7 +182,7 @@ class report_repository {
         $DB->delete_records_select(self::TABLE_LOG, "runid $insql", $params);
         $DB->delete_records_select(self::TABLE_RUNS, "id $insql", $params);
         // Resolved conflicts older than the cutoff can also go.
-        $DB->delete_records_select(self::TABLE_CONFLICTS, 'resolved = 1 AND timemodified < :cutoff', ['cutoff' => $cutoff]);
+        $DB->delete_records_select(self::TABLE_CONFLICTS, 'resolved = 1 AND timemodified < :cutoff AND tenant = :tenant', ['cutoff' => $cutoff, 'tenant' => tenant::current()]);
         return count($ids);
     }
 }

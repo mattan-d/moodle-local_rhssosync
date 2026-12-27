@@ -68,6 +68,7 @@ class dashboard implements renderable, templatable {
 
         $data = [
             'sesskey'        => sesskey(),
+            'tenantscope'    => \local_rhssosync\local\tenant::current(),
             'actionurl'      => $base->out(false),
             'configured'     => $this->config->is_connection_configured(),
             'groupselected'  => $this->config->is_group_selected(),

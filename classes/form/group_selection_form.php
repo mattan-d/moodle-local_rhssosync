@@ -68,6 +68,11 @@ class group_selection_form extends \moodleform {
             $mform->setDefault('groupids', $defaults);
         }
 
+        // Remember which tenant rendered this form, so a stale browser tab cannot
+        // save its selection into a tenant that was opened afterwards.
+        $mform->addElement('hidden', 'tenantscope', \local_rhssosync\local\tenant::current());
+        $mform->setType('tenantscope', PARAM_RAW_TRIMMED);
+
         $this->add_action_buttons(true, get_string('savegroups', 'local_rhssosync'));
     }
 }

@@ -54,6 +54,14 @@ if ($action !== '' && confirm_sesskey() && data_submitted()) {
     }
 
     if ($action === 'syncnow') {
+        if (optional_param('tenantscope', '', PARAM_RAW_TRIMMED) !== \local_rhssosync\local\tenant::current()) {
+            redirect(
+                $baseurl,
+                get_string('errortenantchanged', 'local_rhssosync'),
+                null,
+                \core\output\notification::NOTIFY_ERROR
+            );
+        }
         if (!$config->is_group_selected()) {
             redirect(
                 $baseurl,

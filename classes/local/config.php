@@ -318,10 +318,12 @@ class config {
         }
 
         $transaction = $DB->start_delegated_transaction();
-        $DB->delete_records(self::GROUPS_TABLE);
+        $scope = tenant::current();
+        $DB->delete_records(self::GROUPS_TABLE, ['tenant' => $scope]);
         $now = time();
         foreach ($normalised as $i => $group) {
             $DB->insert_record(self::GROUPS_TABLE, (object) [
+                'tenant'       => $scope,
                 'groupid'      => $group['id'],
                 'grouppath'    => $group['path'],
                 'sortorder'    => $i,
@@ -371,7 +373,7 @@ class config {
     }
 
     /**
-     * Load selected groups from the plugin table (with legacy config fallback).
+     * Load the groups selected for the current tenant.
      *
      * @return array[] List of ['id' => string, 'path' => string].
      */
@@ -387,28 +389,20 @@ class config {
             return $this->groupscache;
         }
 
-        if ($DB->get_manager()->table_exists(self::GROUPS_TABLE)) {
-            $records = $DB->get_records(self::GROUPS_TABLE, null, 'sortorder ASC, id ASC');
-            if (!empty($records)) {
-                $groups = [];
-                foreach ($records as $record) {
-                    $groups[] = [
-                        'id'   => (string) $record->groupid,
-                        'path' => (string) ($record->grouppath !== '' ? $record->grouppath : $record->groupid),
-                    ];
-                }
-                $this->groupscache = $groups;
-                return $this->groupscache;
-            }
+        $records = $DB->get_records(self::GROUPS_TABLE, tenant::scope(), 'sortorder ASC, id ASC');
+        $groups = [];
+        foreach ($records as $record) {
+            $groups[] = [
+                'id'   => (string) $record->groupid,
+                'path' => (string) ($record->grouppath !== '' ? $record->grouppath : $record->groupid),
+            ];
         }
-
-        // Fallback for tests / pre-upgrade installs still using config keys.
-        $this->groupscache = $this->legacy_groups_from_raw();
+        $this->groupscache = $groups;
         return $this->groupscache;
     }
 
     /**
-     * Read group selection from legacy config_plugins keys on $this->raw.
+     * Read group selection from legacy keys on an override config object.
      *
      * @return array[]
      */

@@ -99,8 +99,9 @@ endpoints. No write roles are required: the plugin never modifies RHSSO.
 * **Connection settings** — base URL (do **not** include the realm; include
   `/auth` only if your server uses it), realm, client ID, client secret, TLS
   verification, timeouts, page size.
-* **Group selection** — search and select the RHSSO group (stores group id and
-  path).
+* **Group selection** — search and select one or more RHSSO groups (stores group
+  id and path). When `local_multitenancy` is installed, the selection, managed
+  users, history and conflicts are stored separately for each tenant.
 * **Synchronisation settings** — attribute mapping, username source, update
   policies, maximum suspension percentage, log retention.
 
@@ -147,6 +148,7 @@ multiple pods; only one synchronisation will run at a time.
 
 | Table | Purpose |
 |-------|---------|
+| `local_rhssosync_groups` | RHSSO groups selected for synchronisation, per tenant. |
 | `local_rhssosync_users` | Managed-user mapping (RHSSO user id ↔ Moodle user id ↔ group id, managed flag, suspended-by-plugin flag, status). |
 | `local_rhssosync_runs` | One row per synchronisation run with counters and status. |
 | `local_rhssosync_log` | Per-user actions for each run. |

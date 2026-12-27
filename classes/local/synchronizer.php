@@ -610,6 +610,7 @@ class synchronizer {
     protected function acquire_lock() {
         $factory = \core\lock\lock_config::get_lock_factory('local_rhssosync');
         // Wait up to 10s for an in-progress run on another pod, then give up.
-        return $factory->get_lock('sync', 10, 7200);
+        $resource = tenant::is_tenant() ? 'sync_' . md5(tenant::current()) : 'sync';
+        return $factory->get_lock($resource, 10, 7200);
     }
 }

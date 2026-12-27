@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<XMLDB PATH="local/rhssosync/db" VERSION="20261014" COMMENT="Database schema for local_rhssosync."
+<XMLDB PATH="local/rhssosync/db" VERSION="20261227" COMMENT="Database schema for local_rhssosync."
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
     xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
 >
@@ -7,6 +7,7 @@
     <TABLE NAME="local_rhssosync_groups" COMMENT="RHSSO groups selected for synchronisation.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="tenant" TYPE="char" LENGTH="80" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
         <FIELD NAME="groupid" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="RHSSO group UUID."/>
         <FIELD NAME="grouppath" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Display path of the RHSSO group."/>
         <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -17,13 +18,14 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="groupid" UNIQUE="true" FIELDS="groupid"/>
+        <INDEX NAME="tenant-groupid" UNIQUE="true" FIELDS="tenant, groupid"/>
         <INDEX NAME="sortorder" UNIQUE="false" FIELDS="sortorder"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_rhssosync_users" COMMENT="Mapping between RHSSO users and Moodle users managed by this plugin.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="tenant" TYPE="char" LENGTH="80" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
         <FIELD NAME="rhssouserid" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="RHSSO (Keycloak) user UUID."/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Moodle user id."/>
         <FIELD NAME="groupid" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="RHSSO group id the user was synchronised from."/>
@@ -39,7 +41,7 @@
         <KEY NAME="userid" TYPE="foreign-unique" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="rhssouserid" UNIQUE="true" FIELDS="rhssouserid"/>
+        <INDEX NAME="tenant-rhssouserid" UNIQUE="true" FIELDS="tenant, rhssouserid"/>
         <INDEX NAME="groupid" UNIQUE="false" FIELDS="groupid"/>
         <INDEX NAME="managed" UNIQUE="false" FIELDS="managed"/>
       </INDEXES>
@@ -47,6 +49,7 @@
     <TABLE NAME="local_rhssosync_runs" COMMENT="Synchronisation run reports.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="tenant" TYPE="char" LENGTH="80" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
         <FIELD NAME="triggertype" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="scheduled, adhoc, preview or cli."/>
         <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="running" SEQUENCE="false" COMMENT="running, success, partial, failed or aborted."/>
         <FIELD NAME="dryrun" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -69,7 +72,7 @@
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
       </KEYS>
       <INDEXES>
-        <INDEX NAME="timestart" UNIQUE="false" FIELDS="timestart"/>
+        <INDEX NAME="tenant-timestart" UNIQUE="false" FIELDS="tenant, timestart"/>
         <INDEX NAME="status" UNIQUE="false" FIELDS="status"/>
       </INDEXES>
     </TABLE>
@@ -95,6 +98,7 @@
     <TABLE NAME="local_rhssosync_conflicts" COMMENT="Existing Moodle users that conflict with RHSSO usernames but are not managed.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="tenant" TYPE="char" LENGTH="80" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
         <FIELD NAME="runid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="username" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="rhssouserid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
@@ -109,7 +113,7 @@
       </KEYS>
       <INDEXES>
         <INDEX NAME="username" UNIQUE="false" FIELDS="username"/>
-        <INDEX NAME="resolved" UNIQUE="false" FIELDS="resolved"/>
+        <INDEX NAME="tenant-resolved" UNIQUE="false" FIELDS="tenant, resolved"/>
       </INDEXES>
     </TABLE>
   </TABLES>
