@@ -112,7 +112,7 @@ function xmldb_local_rhssosync_upgrade($oldversion) {
         $scope = \local_rhssosync\local\tenant::current();
         foreach (['local_rhssosync_groups', 'local_rhssosync_users', 'local_rhssosync_runs', 'local_rhssosync_conflicts'] as $name) {
             $table = new xmldb_table($name);
-            $field = new xmldb_field('tenant', XMLDB_TYPE_CHAR, '80', null, XMLDB_NOTNULL, null, 'default', 'id');
+            $field = new xmldb_field('tenant', XMLDB_TYPE_CHAR, '72', null, XMLDB_NOTNULL, null, 'default', 'id');
             if (!$dbman->field_exists($table, $field)) {
                 $dbman->add_field($table, $field);
                 $DB->set_field($name, 'tenant', $scope);
@@ -144,6 +144,44 @@ function xmldb_local_rhssosync_upgrade($oldversion) {
         unset_config('selectedgrouppath', 'local_rhssosync');
 
         upgrade_plugin_savepoint(true, 2026122700, 'local', 'rhssosync');
+    }
+
+    if ($oldversion < 2026122900) {
+        // Moodle rejects a composite index longer than 999 bytes (333 chars).
+        // tenant(80) + groupid/rhssouserid(255) is 335 chars. 72 is enough for
+        // the scope key "tenant:" plus a 64-character tenant shortcode.
+        // The column cannot be resized while a composite index depends on it.
+        $indexes = [
+            ['local_rhssosync_groups', 'tenant-groupid', XMLDB_INDEX_UNIQUE, ['tenant', 'groupid']],
+            ['local_rhssosync_users', 'tenant-rhssouserid', XMLDB_INDEX_UNIQUE, ['tenant', 'rhssouserid']],
+            ['local_rhssosync_runs', 'tenant-timestart', XMLDB_INDEX_NOTUNIQUE, ['tenant', 'timestart']],
+            ['local_rhssosync_conflicts', 'tenant-resolved', XMLDB_INDEX_NOTUNIQUE, ['tenant', 'resolved']],
+        ];
+        foreach ($indexes as [$name, $indexname, $type, $fields]) {
+            $table = new xmldb_table($name);
+            $index = new xmldb_index($indexname, $type, $fields);
+            if ($dbman->index_exists($table, $index)) {
+                $dbman->drop_index($table, $index);
+            }
+        }
+
+        foreach (['local_rhssosync_groups', 'local_rhssosync_users', 'local_rhssosync_runs', 'local_rhssosync_conflicts'] as $name) {
+            $table = new xmldb_table($name);
+            $field = new xmldb_field('tenant', XMLDB_TYPE_CHAR, '72', null, XMLDB_NOTNULL, null, 'default', 'id');
+            if ($dbman->field_exists($table, $field)) {
+                $dbman->change_field_precision($table, $field);
+            }
+        }
+
+        foreach ($indexes as [$name, $indexname, $type, $fields]) {
+            $table = new xmldb_table($name);
+            $index = new xmldb_index($indexname, $type, $fields);
+            if (!$dbman->index_exists($table, $index)) {
+                $dbman->add_index($table, $index);
+            }
+        }
+
+        upgrade_plugin_savepoint(true, 2026122900, 'local', 'rhssosync');
     }
 
     return true;

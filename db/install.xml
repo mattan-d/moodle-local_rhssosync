@@ -7,7 +7,7 @@
     <TABLE NAME="local_rhssosync_groups" COMMENT="RHSSO groups selected for synchronisation.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="tenant" TYPE="char" LENGTH="80" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
+        <FIELD NAME="tenant" TYPE="char" LENGTH="72" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
         <FIELD NAME="groupid" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="RHSSO group UUID."/>
         <FIELD NAME="grouppath" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="Display path of the RHSSO group."/>
         <FIELD NAME="sortorder" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -25,7 +25,7 @@
     <TABLE NAME="local_rhssosync_users" COMMENT="Mapping between RHSSO users and Moodle users managed by this plugin.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="tenant" TYPE="char" LENGTH="80" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
+        <FIELD NAME="tenant" TYPE="char" LENGTH="72" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
         <FIELD NAME="rhssouserid" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="RHSSO (Keycloak) user UUID."/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Moodle user id."/>
         <FIELD NAME="groupid" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false" COMMENT="RHSSO group id the user was synchronised from."/>
@@ -49,7 +49,7 @@
     <TABLE NAME="local_rhssosync_runs" COMMENT="Synchronisation run reports.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="tenant" TYPE="char" LENGTH="80" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
+        <FIELD NAME="tenant" TYPE="char" LENGTH="72" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
         <FIELD NAME="triggertype" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="scheduled, adhoc, preview or cli."/>
         <FIELD NAME="status" TYPE="char" LENGTH="20" NOTNULL="true" DEFAULT="running" SEQUENCE="false" COMMENT="running, success, partial, failed or aborted."/>
         <FIELD NAME="dryrun" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
@@ -98,7 +98,7 @@
     <TABLE NAME="local_rhssosync_conflicts" COMMENT="Existing Moodle users that conflict with RHSSO usernames but are not managed.">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
-        <FIELD NAME="tenant" TYPE="char" LENGTH="80" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
+        <FIELD NAME="tenant" TYPE="char" LENGTH="72" NOTNULL="true" DEFAULT="default" SEQUENCE="false" COMMENT="Tenant scope (default or tenant:shortcode)."/>
         <FIELD NAME="runid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="username" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="rhssouserid" TYPE="char" LENGTH="255" NOTNULL="false" SEQUENCE="false"/>
